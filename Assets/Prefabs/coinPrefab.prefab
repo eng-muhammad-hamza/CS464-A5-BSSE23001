@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 826059584143426156}
   - component: {fileID: 1749591278819066310}
   - component: {fileID: 2642306306906133172}
+  - component: {fileID: 1425733902527447973}
   m_Layer: 0
   m_Name: coinPrefab
   m_TagString: Untagged
@@ -86,6 +87,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SpawnPopIn
   popSeconds: 0.35
   sparkleOnSpawn: 1
+--- !u!114 &1425733902527447973
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 432433854750611437}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7e9ececd8a680d4e9d01dc8868c753f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PickupSpinAndBob
+  visual: {fileID: 0}
+  degreesPerSecond: 90
+  bobHeight: 0.12
+  bobSpeed: 1.5
+  bobPhase: 0
 --- !u!1 &3021039945119087329
 GameObject:
   m_ObjectHideFlags: 0

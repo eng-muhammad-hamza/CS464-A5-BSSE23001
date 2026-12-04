@@ -213,9 +213,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c7e9ececd8a680d4e9d01dc8868c753f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PickupSpinAndBob
-  spinDegreesPerSecond: 90
-  bobHeight: 0.15
-  bobCyclesPerSecond: 0.6
+  visual: {fileID: 0}
+  degreesPerSecond: 90
+  bobHeight: 0.12
+  bobSpeed: 1.5
+  bobPhase: 0
 --- !u!114 &7316750211452485903
 MonoBehaviour:
   m_ObjectHideFlags: 0

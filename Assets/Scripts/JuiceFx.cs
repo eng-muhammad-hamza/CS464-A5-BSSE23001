@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -22,9 +23,62 @@ public static class JuiceFx
     public static readonly Color portalColor = new Color(0.8f, 0.4f, 1f);
 
     static Material cachedParticleMaterial;
+    static readonly Stack<ParticleSystem> freeBursts = new Stack<ParticleSystem>();
+    static readonly Stack<ExpandingRing> freeRings = new Stack<ExpandingRing>();
+    static readonly Stack<FloatingTextMotion> freeTexts = new Stack<FloatingTextMotion>();
+    static Transform poolRoot;
+
+    public static bool useReuse = true;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void resetStatics() => cachedParticleMaterial = null;
+    static void resetStatics()
+    {
+        cachedParticleMaterial = null;
+        useReuse = true;
+        clearPools();
+    }
+
+    public static void clearPools()
+    {
+        freeBursts.Clear();
+        freeRings.Clear();
+        freeTexts.Clear();
+        poolRoot = null;
+    }
+
+    static Transform pooledRoot()
+    {
+        if (poolRoot == null) poolRoot = new GameObject("FxPool").transform;
+        return poolRoot;
+    }
+
+    public static void prewarm(int burstCount, int ringCount, int textCount)
+    {
+        for (int i = 0; i < burstCount; i++) giveBackBurst(makeBurst());
+        for (int i = 0; i < ringCount; i++) giveBackRing(makeRing());
+        for (int i = 0; i < textCount; i++) giveBackText(makeText());
+    }
+
+    public static void giveBackBurst(ParticleSystem particles)
+    {
+        particles.gameObject.SetActive(false);
+        particles.transform.SetParent(pooledRoot(), false);
+        freeBursts.Push(particles);
+    }
+
+    public static void giveBackRing(ExpandingRing ring)
+    {
+        ring.gameObject.SetActive(false);
+        ring.transform.SetParent(pooledRoot(), false);
+        freeRings.Push(ring);
+    }
+
+    public static void giveBackText(FloatingTextMotion motion)
+    {
+        motion.gameObject.SetActive(false);
+        motion.transform.SetParent(pooledRoot(), false);
+        freeTexts.Push(motion);
+    }
 
     public static Material particleMaterial
     {
@@ -35,11 +89,9 @@ public static class JuiceFx
         }
     }
 
-    public static void burst(Vector3 worldPosition, Color color, int particleCount, float speed, float particleSize,
-                             float lifetimeSeconds, bool useUnscaledTime = false, float gravityModifier = 0.6f)
+    static ParticleSystem makeBurst()
     {
         GameObject effectObject = new GameObject("FxBurst");
-        effectObject.transform.position = worldPosition;
         ParticleSystem particles = effectObject.AddComponent<ParticleSystem>();
         particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
@@ -47,18 +99,12 @@ public static class JuiceFx
         main.duration = 0.25f;
         main.loop = false;
         main.playOnAwake = false;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(lifetimeSeconds * 0.6f, lifetimeSeconds);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.4f, speed);
-        main.startSize = new ParticleSystem.MinMaxCurve(particleSize * 0.5f, particleSize);
-        main.startColor = color;
-        main.gravityModifier = gravityModifier;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
-        main.useUnscaledTime = useUnscaledTime;
-        main.stopAction = ParticleSystemStopAction.Destroy;
+        main.stopAction = useReuse ? ParticleSystemStopAction.Callback : ParticleSystemStopAction.Destroy;
 
         ParticleSystem.EmissionModule emission = particles.emission;
         emission.rateOverTime = 0f;
-        emission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, (short)particleCount) });
+        emission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, (short)1) });
 
         ParticleSystem.ShapeModule shape = particles.shape;
         shape.shapeType = ParticleSystemShapeType.Sphere;
@@ -66,6 +112,31 @@ public static class JuiceFx
 
         applyFadeAndShrink(particles);
         effectObject.GetComponent<ParticleSystemRenderer>().sharedMaterial = particleMaterial;
+        if (useReuse) effectObject.AddComponent<BurstReturn>();
+        return particles;
+    }
+
+    public static void burst(Vector3 worldPosition, Color color, int particleCount, float speed, float particleSize,
+                             float lifetimeSeconds, bool useUnscaledTime = false, float gravityModifier = 0.6f)
+    {
+        ParticleSystem particles = null;
+        while (useReuse && freeBursts.Count > 0 && particles == null) particles = freeBursts.Pop();
+        if (particles == null) particles = makeBurst();
+
+        particles.transform.SetParent(null, false);
+        particles.transform.position = worldPosition;
+        particles.gameObject.SetActive(true);
+
+        ParticleSystem.MainModule main = particles.main;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(lifetimeSeconds * 0.6f, lifetimeSeconds);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.4f, speed);
+        main.startSize = new ParticleSystem.MinMaxCurve(particleSize * 0.5f, particleSize);
+        main.startColor = color;
+        main.gravityModifier = gravityModifier;
+        main.useUnscaledTime = useUnscaledTime;
+
+        ParticleSystem.EmissionModule emission = particles.emission;
+        emission.SetBurst(0, new ParticleSystem.Burst(0f, (short)particleCount));
         particles.Play();
     }
 
@@ -113,25 +184,51 @@ public static class JuiceFx
         colorModule.color = fadeOut;
     }
 
-    public static void ring(Vector3 worldPosition, Color color, float maxRadius, float seconds, bool useUnscaledTime = false)
+    static ExpandingRing makeRing()
     {
         GameObject ringObject = new GameObject("FxRing");
-        ringObject.transform.position = worldPosition;
-        ringObject.AddComponent<ExpandingRing>().begin(color, maxRadius, seconds, useUnscaledTime);
+        return ringObject.AddComponent<ExpandingRing>();
+    }
+
+    public static void ring(Vector3 worldPosition, Color color, float maxRadius, float seconds, bool useUnscaledTime = false)
+    {
+        ExpandingRing expanding = null;
+        while (useReuse && freeRings.Count > 0 && expanding == null) expanding = freeRings.Pop();
+        if (expanding == null) expanding = makeRing();
+        expanding.transform.SetParent(null, false);
+        expanding.transform.position = worldPosition;
+        expanding.gameObject.SetActive(true);
+        expanding.begin(color, maxRadius, seconds, useUnscaledTime);
+    }
+
+    static FloatingTextMotion makeText()
+    {
+        GameObject textObject = new GameObject("FloatingText");
+        TextMeshPro text = textObject.AddComponent<TextMeshPro>();
+        text.alignment = TextAlignmentOptions.Center;
+        text.fontStyle = FontStyles.Bold;
+        text.sortingOrder = 30;
+        return textObject.AddComponent<FloatingTextMotion>();
     }
 
     public static void floatingText(Vector3 worldPosition, string message, Color color, float fontSize = 14f)
     {
-        GameObject textObject = new GameObject("FloatingText");
-        textObject.transform.position = worldPosition;
-        TextMeshPro text = textObject.AddComponent<TextMeshPro>();
-        text.text = message;
-        text.fontSize = fontSize;
-        text.color = color;
-        text.alignment = TextAlignmentOptions.Center;
-        text.fontStyle = FontStyles.Bold;
-        text.sortingOrder = 30;
-        textObject.AddComponent<FloatingTextMotion>();
+        FloatingTextMotion motion = null;
+        while (useReuse && freeTexts.Count > 0 && motion == null) motion = freeTexts.Pop();
+        if (motion == null) motion = makeText();
+        motion.transform.SetParent(null, false);
+        motion.transform.position = worldPosition;
+        motion.gameObject.SetActive(true);
+        motion.begin(message, color, fontSize);
+    }
+}
+
+public class BurstReturn : MonoBehaviour
+{
+    void OnParticleSystemStopped()
+    {
+        if (JuiceFx.useReuse && TryGetComponent(out ParticleSystem particles)) JuiceFx.giveBackBurst(particles);
+        else Destroy(gameObject);
     }
 }
 
@@ -145,17 +242,22 @@ public class ExpandingRing : MonoBehaviour
     float elapsedSeconds;
     bool useUnscaledTime;
 
+    void Awake()
+    {
+        line = gameObject.AddComponent<LineRenderer>();
+        line.useWorldSpace = false;
+        line.loop = true;
+        line.positionCount = segmentCount;
+        line.sharedMaterial = JuiceFx.particleMaterial;
+    }
+
     public void begin(Color color, float radius, float seconds, bool unscaled)
     {
         ringColor = color;
         maxRadius = radius;
         durationSeconds = Mathf.Max(0.05f, seconds);
         useUnscaledTime = unscaled;
-        line = gameObject.AddComponent<LineRenderer>();
-        line.useWorldSpace = false;
-        line.loop = true;
-        line.positionCount = segmentCount;
-        line.sharedMaterial = JuiceFx.particleMaterial;
+        elapsedSeconds = 0f;
         apply(0f);
     }
 
@@ -164,7 +266,13 @@ public class ExpandingRing : MonoBehaviour
         elapsedSeconds += useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
         float progress = Mathf.Clamp01(elapsedSeconds / durationSeconds);
         apply(progress);
-        if (progress >= 1f) Destroy(gameObject);
+        if (progress >= 1f) finish();
+    }
+
+    void finish()
+    {
+        if (JuiceFx.useReuse) JuiceFx.giveBackRing(this);
+        else Destroy(gameObject);
     }
 
     void apply(float progress)
@@ -195,11 +303,17 @@ public class FloatingTextMotion : MonoBehaviour
     Color startColor;
     float elapsedSeconds;
 
-    void Start()
+    void Awake() => text = GetComponent<TextMeshPro>();
+
+    public void begin(string message, Color color, float fontSize)
     {
-        text = GetComponent<TextMeshPro>();
+        text.text = message;
+        text.fontSize = fontSize;
+        text.color = color;
+        startColor = color;
         startPosition = transform.position;
-        startColor = text.color;
+        elapsedSeconds = 0f;
+        transform.localScale = Vector3.one * 0.4f;
     }
 
     void Update()
@@ -222,6 +336,10 @@ public class FloatingTextMotion : MonoBehaviour
         fadedColor.a = progress < 0.6f ? 1f : 1f - (progress - 0.6f) / 0.4f;
         text.color = fadedColor;
 
-        if (progress >= 1f) Destroy(gameObject);
+        if (progress >= 1f)
+        {
+            if (JuiceFx.useReuse) JuiceFx.giveBackText(this);
+            else Destroy(gameObject);
+        }
     }
 }

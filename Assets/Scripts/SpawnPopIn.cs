@@ -6,27 +6,28 @@ public class SpawnPopIn : MonoBehaviour
     [SerializeField] bool sparkleOnSpawn = true;
     Vector3 finalScale;
     float elapsedSeconds;
+    bool finishedPop;
 
-    void Awake()
+    void Awake() => finalScale = transform.localScale;
+
+    void OnEnable()
     {
-        finalScale = transform.localScale;
+        elapsedSeconds = 0f;
+        finishedPop = false;
         transform.localScale = Vector3.zero;
-    }
-
-    void Start()
-    {
         if (sparkleOnSpawn) JuiceFx.burst(transform.position, Color.white, 8, 2f, 0.1f, 0.4f);
     }
 
     void Update()
     {
+        if (finishedPop) return;
         elapsedSeconds += Time.deltaTime;
         float progress = Mathf.Clamp01(elapsedSeconds / popSeconds);
         transform.localScale = finalScale * easeOutBack(progress);
         if (progress >= 1f)
         {
             transform.localScale = finalScale;
-            enabled = false;
+            finishedPop = true;
         }
     }
 

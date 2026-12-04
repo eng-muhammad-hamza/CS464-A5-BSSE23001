@@ -11,6 +11,12 @@ public class Projectile : MonoBehaviour
     float age;
     bool launched;
 
+    void OnEnable()
+    {
+        launched = false;
+        age = 0f;
+    }
+
     public void launch(Vector3 aimDirection, float bulletSpeed)
     {
         direction = aimDirection.normalized;
@@ -46,6 +52,6 @@ public class Projectile : MonoBehaviour
     void pop()
     {
         JuiceFx.burst(transform.position, JuiceFx.damageColor, 8, 3f, 0.1f, 0.3f);
-        Destroy(gameObject);
+        LevelReusePool.release(gameObject);
     }
 }

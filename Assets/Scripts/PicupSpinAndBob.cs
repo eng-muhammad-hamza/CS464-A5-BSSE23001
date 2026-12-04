@@ -2,18 +2,24 @@ using UnityEngine;
 
 public class PickupSpinAndBob : MonoBehaviour
 {
-    [SerializeField] float spinDegreesPerSecond = 90f;
-    [SerializeField] float bobHeight = 0.15f;
-    [SerializeField] float bobCyclesPerSecond = 0.6f;
-    float startingHeight;
+    [SerializeField] Transform visual;
+    [SerializeField] float degreesPerSecond = 90f;
+    [SerializeField] float bobHeight = 0.12f;
+    [SerializeField] float bobSpeed = 1.5f;
+    [SerializeField] float bobPhase = 0f;
+    Vector3 restingLocalPosition;
 
-    void Start() => startingHeight = transform.position.y;
+    void Awake()
+    {
+        if (visual == null) visual = transform;
+    }
+
+    void OnEnable() => restingLocalPosition = visual.localPosition;
 
     void Update()
     {
-        transform.Rotate(0f, spinDegreesPerSecond * Time.deltaTime, 0f, Space.World);
-        Vector3 currentPosition = transform.position;
-        currentPosition.y = startingHeight + Mathf.Sin(Time.time * bobCyclesPerSecond * Mathf.PI * 2f) * bobHeight;
-        transform.position = currentPosition;
+        visual.Rotate(0f, degreesPerSecond * Time.deltaTime, 0f, Space.Self);
+        float bob = Mathf.Sin(Time.time * bobSpeed * 2f * Mathf.PI + bobPhase) * bobHeight;
+        visual.localPosition = restingLocalPosition + new Vector3(0f, bob, 0f);
     }
 }

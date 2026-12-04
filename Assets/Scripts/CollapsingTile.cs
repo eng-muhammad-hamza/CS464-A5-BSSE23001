@@ -91,11 +91,11 @@ public class CollapsingTile : MonoBehaviour
         foreach (Collider hit in hits)
         {
             Coin coin = hit.GetComponentInParent<Coin>();
-            if (coin != null) { Destroy(coin.gameObject); continue; }
+            if (coin != null) { LevelReusePool.release(coin.gameObject); continue; }
             PowerUp powerUp = hit.GetComponentInParent<PowerUp>();
-            if (powerUp != null) { Destroy(powerUp.gameObject); continue; }
+            if (powerUp != null) { LevelReusePool.release(powerUp.gameObject); continue; }
             HeartPickup heart = hit.GetComponentInParent<HeartPickup>();
-            if (heart != null) Destroy(heart.gameObject);
+            if (heart != null) LevelReusePool.release(heart.gameObject);
         }
     }
 }
