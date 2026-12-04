@@ -54,6 +54,8 @@ public class GameManager : MonoBehaviour
     int keysCollected;
     float timeLeft;
     bool finished;
+    int shownTenths = -1;
+    int shownWarning = -1;
 
     public bool isFinished => finished;
     public int totalScore => score;
@@ -106,9 +108,18 @@ public class GameManager : MonoBehaviour
     void updateTimerText()
     {
         if (timerText == null || timeLimit <= 0f) return;
-        string label = objective == Objective.Survive ? "SURVIVE" : "TIME";
-        timerText.text = $"{label}  {timeLeft:0.0}";
-        timerText.color = timeLeft < 10f && objective != Objective.Survive ? timerWarning : timerNormal;
+        int tenths = (int)(timeLeft * 10f);
+        if (tenths != shownTenths)
+        {
+            shownTenths = tenths;
+            timerText.SetText(objective == Objective.Survive ? "SURVIVE  {0:1}" : "TIME  {0:1}", timeLeft);
+        }
+        int warning = timeLeft < 10f && objective != Objective.Survive ? 1 : 0;
+        if (warning != shownWarning)
+        {
+            shownWarning = warning;
+            timerText.color = warning == 1 ? timerWarning : timerNormal;
+        }
     }
 
     public void addTime(float seconds)

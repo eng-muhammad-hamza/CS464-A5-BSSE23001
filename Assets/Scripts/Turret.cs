@@ -128,7 +128,7 @@ public class Turret : MonoBehaviour
         Vector3 target = player.position;
         target.y = muzzle.position.y;
         Vector3 direction = (target - muzzle.position).normalized;
-        GameObject bullet = Instantiate(bulletPrefab, muzzle.position, Quaternion.LookRotation(direction));
+        GameObject bullet = LevelReusePool.take(bulletPrefab, muzzle.position, Quaternion.LookRotation(direction));
         if (bullet.TryGetComponent(out Projectile projectile)) projectile.launch(direction, bulletSpeed);
         JuiceFx.burst(muzzle.position, JuiceFx.damageColor, 6, 3f, 0.1f, 0.25f);
     }

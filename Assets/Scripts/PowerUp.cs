@@ -8,6 +8,8 @@ public class PowerUp : MonoBehaviour
     [SerializeField] AudioClip pickupClip;
     bool alreadyCollected;
 
+    void OnEnable() => alreadyCollected = false;
+
     void OnTriggerEnter(Collider other)
     {
         if (alreadyCollected || !other.CompareTag("Player")) return;
@@ -15,13 +17,13 @@ public class PowerUp : MonoBehaviour
         alreadyCollected = true;
 
         Color color = JuiceFx.speedColor;
-        if (pickupFx != null) Instantiate(pickupFx, transform.position, Quaternion.identity);
+        if (pickupFx != null) LevelReusePool.take(pickupFx.gameObject, transform.position, Quaternion.identity);
         else JuiceFx.burst(transform.position, color, 30, 5f, 0.18f, 0.7f);
         if (SfxPlayer.instance != null) SfxPlayer.instance.play(pickupClip);
         JuiceFx.ring(transform.position, color, 2.4f, 0.45f);
         JuiceFx.floatingText(transform.position + Vector3.up * 0.9f, $"SPEED {duration:0}s", color, 14f);
 
         controller.boostSpeed(multiplier, duration);
-        Destroy(gameObject);
+        LevelReusePool.release(gameObject);
     }
 }

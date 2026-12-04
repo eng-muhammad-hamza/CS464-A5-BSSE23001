@@ -1,4 +1,3 @@
-using System.Text;
 using TMPro;
 using UnityEngine;
 
@@ -9,7 +8,7 @@ public class PowerStatusHud : MonoBehaviour
     TMP_Text label;
     CanvasGroup panelGroup;
     PlayerController controller;
-    readonly StringBuilder builder = new StringBuilder();
+    bool showingText;
 
     void Awake()
     {
@@ -21,17 +20,27 @@ public class PowerStatusHud : MonoBehaviour
             panelGroup.alpha = 0f;
         }
     }
+
     void Start() => controller = FindAnyObjectByType<PlayerController>();
 
     void Update()
     {
         if (controller == null) return;
-        builder.Clear();
-        if (controller.isSpeedBoosted)
-            builder.AppendLine($"SPEED x{controller.currentSpeedMultiplier:0.0}  {controller.speedBoostSecondsRemaining:0.0}s");
-        if (showSpeedReadout)
-            builder.AppendLine($"{controller.flatSpeed:0.0} m/s");
-        label.text = builder.ToString();
-        if (panelGroup != null) panelGroup.alpha = builder.Length > 0 ? 1f : 0f;
+        bool boosted = controller.isSpeedBoosted;
+        if (boosted && showSpeedReadout)
+            label.SetText("SPEED x{0:1}  {1:1}s\n{2:1} m/s", controller.currentSpeedMultiplier, controller.speedBoostSecondsRemaining, controller.flatSpeed);
+        else if (boosted)
+            label.SetText("SPEED x{0:1}  {1:1}s", controller.currentSpeedMultiplier, controller.speedBoostSecondsRemaining);
+        else if (showSpeedReadout)
+            label.SetText("{0:1} m/s", controller.flatSpeed);
+        else if (showingText)
+            label.SetText(string.Empty);
+
+        bool hasText = boosted || showSpeedReadout;
+        if (hasText != showingText)
+        {
+            showingText = hasText;
+            if (panelGroup != null) panelGroup.alpha = hasText ? 1f : 0f;
+        }
     }
 }

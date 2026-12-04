@@ -64,7 +64,7 @@ public class Spawner : MonoBehaviour
     {
         if (coinContainer.childCount >= maxCoins) return;
         if (!tryFindFreePosition(out Vector3 spawnPosition)) return;
-        Instantiate(coinPrefab, spawnPosition, Quaternion.identity, coinContainer);
+        LevelReusePool.take(coinPrefab, spawnPosition, Quaternion.identity, coinContainer);
     }
 
     void spawnPowerUp()
@@ -73,8 +73,7 @@ public class Spawner : MonoBehaviour
         GameObject chosenPrefab = powerUpPrefabs[Random.Range(0, powerUpPrefabs.Length)];
         if (chosenPrefab == null) return;
         if (!tryFindFreePosition(out Vector3 spawnPosition)) return;
-        GameObject spawned = Instantiate(chosenPrefab, spawnPosition, Quaternion.identity, powerUpContainer);
-        if (powerUpLifetimeSeconds > 0f) Destroy(spawned, powerUpLifetimeSeconds);
+        LevelReusePool.take(chosenPrefab, spawnPosition, Quaternion.identity, powerUpContainer, powerUpLifetimeSeconds);
     }
 
     bool tryFindFreePosition(out Vector3 freePosition)

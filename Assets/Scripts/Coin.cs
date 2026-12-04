@@ -8,6 +8,8 @@ public class Coin : MonoBehaviour
     [SerializeField] AudioClip pickupClip;
     bool alreadyCollected;
 
+    void OnEnable() => alreadyCollected = false;
+
     void Update() => transform.Rotate(0f, spinSpeed * Time.deltaTime, 0f);
 
     void OnTriggerEnter(Collider other)
@@ -15,7 +17,7 @@ public class Coin : MonoBehaviour
         if (alreadyCollected || !other.CompareTag("Player")) return;
         alreadyCollected = true;
 
-        if (pickupFx != null) Instantiate(pickupFx, transform.position, Quaternion.identity);
+        if (pickupFx != null) LevelReusePool.take(pickupFx.gameObject, transform.position, Quaternion.identity);
         else JuiceFx.burst(transform.position, JuiceFx.goldColor, 14, 4f, 0.14f, 0.5f);
         if (SfxPlayer.instance != null) SfxPlayer.instance.play(pickupClip);
         JuiceFx.ring(transform.position, JuiceFx.goldColor, 1.3f, 0.3f);
@@ -23,6 +25,6 @@ public class Coin : MonoBehaviour
 
         if (GameManager.instance != null) GameManager.instance.addScore(value);
         else Debug.LogError("No active GameManager in the scene.", this);
-        Destroy(gameObject);
+        LevelReusePool.release(gameObject);
     }
 }
